@@ -1,0 +1,29 @@
+# Ghostnote
+
+Notes Markdown flottantes pour macOS. Une bulle reste à portée, l'éditeur s'ouvre à côté, puis s'efface quand vous n'en avez plus besoin.
+
+- **Trois modes d'édition** : riche, hybride et source, sans jamais altérer le Markdown.
+- **Recherche** : `⌘K` dans toutes les notes, `⌘F` dans la note ouverte.
+- **Mode privé** : demande à macOS d'exclure la fenêtre des captures et partages d'écran. Certaines apps peuvent l'ignorer, vérifiez avant une présentation.
+- **Local** : de simples fichiers `.md` dans `~/Ghostnote`, sans compte.
+
+| Raccourci | Action |
+| --- | --- |
+| `⌥⌘G` | Afficher ou ranger l'éditeur |
+| `⌥⌘N` | Nouvelle note |
+| `⌥⌘S` | Notes précédentes |
+| `⇧⌘P` | Mode privé |
+| `⇧⌘M` | Changer de mode d'édition |
+
+## Compiler
+
+macOS 13 ou plus récent, Node 22+, pnpm et Rust 1.94+.
+
+```bash
+pnpm install
+pnpm tauri build --bundles app
+```
+
+L'app se trouve dans `src-tauri/target/release/bundle/macos/`.
+
+Architecture et conventions : [GHOSTNOTE.md](GHOSTNOTE.md).
