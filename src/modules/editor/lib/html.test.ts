@@ -24,9 +24,13 @@ describe("paste", () => {
     expect(pasteAsMarkdown('<pre class="vscode-x">x</pre>', "x")).toBeNull();
     expect(pasteAsMarkdown("<span>x</span>", "x")).toBeNull();
   });
-  it("strips scripts from rendered cells", () => {
-    expect(inlineToHtml('<img src=x onerror="a()"><script>b()</script>')).toBe(
-      '<img src="x">',
+  it("keeps table cells free of scripts and remote resources", () => {
+    const hostile =
+      '![a](https://t.co/p.png)<img src=x onerror="a()"><script>b()</script>' +
+      '<b style="background:url(https://t.co)">x</b><svg><image href="https://t.co"/></svg>';
+    expect(inlineToHtml(hostile)).not.toMatch(
+      /<(?!\/?(strong|em|a)\b)|t\.co|style/,
     );
+    expect(inlineToHtml("**a** `b`")).toBe("<strong>a</strong> <code>b</code>");
   });
 });

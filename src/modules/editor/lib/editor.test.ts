@@ -135,6 +135,21 @@ describe("preview", () => {
   });
 });
 
+describe("images", () => {
+  it("loads a remote image only on request", () => {
+    const view = open("![x](https://example.com/p.png)\n\n|");
+    expect(
+      view.dom.querySelector<HTMLImageElement>(".gn-image img"),
+    ).toBeNull();
+    const button = view.dom.querySelector<HTMLElement>(".gn-image-remote");
+    expect(button?.textContent).toContain("example.com");
+    button?.click();
+    expect(view.dom.querySelector<HTMLImageElement>(".gn-image img")?.src).toBe(
+      "https://example.com/p.png",
+    );
+  });
+});
+
 describe("rich editing", () => {
   it.each([
     ["**gras**|", "**gra|**"],

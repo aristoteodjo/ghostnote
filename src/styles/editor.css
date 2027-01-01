@@ -230,6 +230,14 @@
   max-height: 420px;
   border-radius: 10px;
 }
+.gn-image-remote {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--sunken);
+  color: var(--accent);
+  cursor: pointer;
+}
 .gn-image-missing {
   padding: 3px 9px;
   border-radius: 7px;

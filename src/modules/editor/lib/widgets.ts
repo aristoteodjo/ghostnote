@@ -117,7 +117,8 @@ export class CodeHeaderWidget extends WidgetType {
 }
 
 export function imageSource(url: string, root: string): string | null {
-  if (/^(https:|data:image\/)/i.test(url)) return url;
+  if (isRemote(url)) return URL.canParse(url) ? url : null;
+  if (/^data:image\//i.test(url)) return url;
   if (/^[a-z][a-z\d+.-]*:/i.test(url) || url.startsWith("/")) return null;
   try {
     const path = decodeURI(url).replace(/^\.\//, "");
@@ -127,6 +128,11 @@ export function imageSource(url: string, root: string): string | null {
     return null;
   }
 }
+
+export const isRemote = (url: string) => /^https:/i.test(url);
+
+/** Remote images the user chose to load, until the app quits. */
+const allowedImages = new Set<string>();
 
 export class ImageWidget extends WidgetType {
   constructor(
@@ -152,16 +158,37 @@ export class ImageWidget extends WidgetType {
       fail();
       return wrap;
     }
-    const img = document.createElement("img");
-    img.alt = this.alt;
-    img.referrerPolicy = "no-referrer";
-    img.onload = () => view.requestMeasure();
-    img.onerror = fail;
-    img.src = src;
-    wrap.append(img);
+    const load = () => {
+      const img = document.createElement("img");
+      img.alt = this.alt;
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => view.requestMeasure();
+      img.onerror = fail;
+      img.src = src;
+      wrap.replaceChildren(img);
+    };
+    if (!isRemote(src) || allowedImages.has(src)) {
+      load();
+      return wrap;
+    }
+    // Loading it would tell its server when and where the note is read.
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "gn-image-remote";
+    button.textContent = `Charger l'image depuis ${new URL(src).host}`;
+    button.title = src;
+    button.addEventListener("mousedown", (e) => e.preventDefault());
+    button.addEventListener("click", () => {
+      allowedImages.add(src);
+      load();
+    });
+    wrap.append(button);
     return wrap;
   }
+  ignoreEvent(event: Event) {
+    return event.target instanceof HTMLButtonElement;
+  }
   get estimatedHeight() {
-    return 200;
+    return isRemote(this.url) && !allowedImages.has(this.url) ? -1 : 200;
   }
 }

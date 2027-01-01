@@ -6,8 +6,15 @@ import TurndownService from "turndown";
 const clean = (html: string) =>
   DOMPurify.sanitize(html, { FORBID_TAGS: ["style", "form", "input"] });
 
+/** Live DOM: nothing in here may fetch a remote resource. */
 export const inlineToHtml = (markdown: string) =>
-  clean(marked.parseInline(markdown, { async: false, gfm: true }));
+  DOMPurify.sanitize(
+    marked.parseInline(markdown, { async: false, gfm: true }),
+    {
+      ALLOWED_TAGS: ["strong", "em", "del", "code", "a", "br"],
+      ALLOWED_ATTR: ["href", "title"],
+    },
+  );
 
 export const markdownToHtml = (markdown: string) =>
   clean(marked.parse(markdown, { async: false, gfm: true }));
