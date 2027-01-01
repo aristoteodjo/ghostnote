@@ -62,6 +62,8 @@ pub struct Prefs {
     /// Our own copy of the chosen image, empty when there is none.
     pub bubble_image: String,
     pub copy_on_select: bool,
+    pub onboarded: bool,
+    pub auto_update: bool,
     pub notes_dir: String,
     pub shortcuts: Shortcuts,
 }
@@ -88,6 +90,8 @@ impl Default for Prefs {
             bubble_icon: BubbleIcon::Ghost,
             bubble_image: String::new(),
             copy_on_select: true,
+            onboarded: false,
+            auto_update: true,
             notes_dir,
             shortcuts: Shortcuts::default(),
         }
@@ -123,6 +127,8 @@ pub struct Session {
     pub opened: HashMap<String, u64>,
     pub cursors: HashMap<String, u32>,
     pub clean_exit: bool,
+    /// The first-launch tour was opened and not finished.
+    pub onboarding: bool,
 }
 
 impl Default for Session {
@@ -135,6 +141,7 @@ impl Default for Session {
             opened: HashMap::new(),
             cursors: HashMap::new(),
             clean_exit: true,
+            onboarding: false,
         }
     }
 }

@@ -1,10 +1,12 @@
 mod commands;
 mod geometry;
+mod onboarding;
 mod prefs;
 mod search;
 mod shell;
 mod shortcuts;
 mod store;
+mod updates;
 
 use prefs::{Prefs, Session};
 use std::{
@@ -26,6 +28,7 @@ pub struct AppState {
     pub click_through_item: Mutex<Option<CheckMenuItem<Wry>>>,
     pub shortcut_errors: Mutex<Vec<String>>,
     pub save_pending: AtomicBool,
+    pub installed_update: Mutex<Option<String>>,
     pub recovered: bool,
     pub prefs_path: PathBuf,
     pub session_path: PathBuf,
@@ -145,6 +148,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         click_through_item: Mutex::new(None),
         shortcut_errors: Mutex::default(),
         save_pending: AtomicBool::new(false),
+        installed_update: Mutex::default(),
         recovered,
         prefs_path,
         session_path,
@@ -156,6 +160,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     shell::setup(app)?;
     let errors = shortcuts::register(app, &keys);
     *app.state::<AppState>().shortcut_errors.lock().unwrap() = errors;
+    updates::watch(app);
     Ok(())
 }
 
@@ -168,6 +173,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .setup(|app| setup(app.handle()))
         .on_menu_event(|app, event| on_menu(app, event.id().as_ref()))
@@ -178,6 +184,10 @@ pub fn run() {
                 (shell::EDITOR, WindowEvent::Moved(_)) => shell::editor_moved(app),
                 (shell::EDITOR, WindowEvent::Resized(_)) => shell::editor_resized(app),
                 (shell::BUBBLE, WindowEvent::Moved(_)) => shell::bubble_moved(app),
+                (onboarding::WINDOW, WindowEvent::CloseRequested { api, .. }) => {
+                    api.prevent_close();
+                    onboarding::finish(app);
+                }
                 (_, WindowEvent::CloseRequested { api, .. }) => {
                     api.prevent_close();
                     shell::collapse(app);
@@ -216,6 +226,10 @@ pub fn run() {
             commands::editor_settled,
             commands::set_click_through,
             commands::bubble_menu,
+            commands::start_onboarding,
+            commands::finish_onboarding,
+            commands::check_update,
+            commands::restart,
             commands::quit,
         ])
         .build(tauri::generate_context!())

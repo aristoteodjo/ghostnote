@@ -32,6 +32,8 @@ export function installMock() {
     bubbleIcon: "ghost",
     bubbleImage: "",
     copyOnSelect: true,
+    onboarded: true,
+    autoUpdate: true,
     notesDir: "/mock",
     shortcuts: {
       toggle: "Alt+Super+KeyG",
@@ -88,6 +90,7 @@ export function installMock() {
         recovered: false,
         launchAtLogin: false,
         shortcutErrors: [],
+        version: "0.1.0",
       };
     },
     get_prefs: () => prefs,
@@ -134,6 +137,9 @@ export function installMock() {
     read_snapshot: ({ id, at }) =>
       snapshots.get(id)?.find((s) => s.at === at)?.content,
     open_link: ({ url }) => console.info("open", url),
+    start_onboarding: () => console.info("onboarding"),
+    finish_onboarding: () => console.info("onboarded"),
+    check_update: () => null,
     shell_state: () => shell,
     shell_toggle: () =>
       setShell({ view: shell.view === "editor" ? "bubble" : "editor" }),

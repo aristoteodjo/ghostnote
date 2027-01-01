@@ -166,6 +166,20 @@ export default function Workspace() {
     void controller.create().then(focusEditor, fail);
   });
   useTauriEvent("app:settings", () => setOverlay("settings"));
+  const updateReady = (version: string) =>
+    toast(`Ghostnote ${version} est installé`, {
+      id: "update",
+      duration: Number.POSITIVE_INFINITY,
+      closeButton: true,
+      action: {
+        label: "Redémarrer",
+        onClick: () =>
+          void controller.flush().then((saved) => {
+            if (saved) void api.restart();
+          }),
+      },
+    });
+  useTauriEvent<string>("update:ready", updateReady);
   useTauriEvent("app:quit", () => {
     void controller.flush().finally(() => void api.quit());
   });
@@ -504,6 +518,7 @@ export default function Workspace() {
         onOpenChange={(open) => setOverlay(open ? "settings" : null)}
         clickThrough={clickThrough}
         beforeRelocate={controller.flush}
+        onUpdateReady={updateReady}
       />
       {doc && (
         <HistoryModal

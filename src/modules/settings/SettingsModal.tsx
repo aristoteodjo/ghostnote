@@ -1,10 +1,10 @@
 import { AppModal } from "@/components/shared/app-modal";
 import { Range } from "@/components/shared/range";
+import { Toggle } from "@/components/shared/toggle";
 import { api, type Boot, type Shortcuts, type VisibilityMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { AppearanceControls } from "@/modules/appearance/AppearanceControls";
 import { BubbleIconPicker } from "@/modules/bubble/BubbleIconPicker";
-import { Switch } from "@base-ui/react/switch";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
@@ -35,34 +35,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="mb-1.5 text-[12px] font-semibold text-soft">{title}</h2>
       {children}
     </section>
-  );
-}
-
-function Toggle(props: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the switch is the control
-    <label className="flex items-center justify-between gap-4 py-1.5">
-      <span>
-        {props.label}
-        {props.hint && (
-          <span className="block text-[12px] text-soft">{props.hint}</span>
-        )}
-      </span>
-      <Switch.Root
-        className="gn-switch"
-        checked={props.checked}
-        disabled={props.disabled}
-        onCheckedChange={props.onChange}
-      >
-        <Switch.Thumb className="gn-switch-thumb" />
-      </Switch.Root>
-    </label>
   );
 }
 
@@ -107,6 +79,7 @@ export function SettingsModal(props: {
   onOpenChange: (open: boolean) => void;
   clickThrough: boolean;
   beforeRelocate: () => Promise<boolean>;
+  onUpdateReady: (version: string) => void;
 }) {
   const client = useQueryClient();
   const { prefs, update } = usePrefs();
@@ -135,6 +108,14 @@ export function SettingsModal(props: {
       if (typeof path === "string" && path) update({ notesDir: path });
     },
     onError: (e) => toast.error(String(e)),
+  });
+  const updates = useMutation({
+    mutationFn: api.checkUpdate,
+    onSuccess: (version) => {
+      if (typeof version === "string") props.onUpdateReady(version);
+      else toast("Ghostnote est à jour");
+    },
+    onError: () => toast.error("Vérification impossible. Êtes-vous en ligne ?"),
   });
   if (!prefs) return null;
 
@@ -262,6 +243,42 @@ export function SettingsModal(props: {
             onClick={() => folder.mutate()}
           >
             Changer…
+          </button>
+        </div>
+      </Section>
+
+      <Section title="Mises à jour">
+        <Toggle
+          label="Mettre à jour automatiquement"
+          hint="La nouvelle version se télécharge en arrière-plan et s'ouvre au prochain démarrage."
+          checked={prefs.autoUpdate}
+          onChange={(autoUpdate) => update({ autoUpdate })}
+        />
+        <div className="flex items-center justify-between gap-4 py-1.5">
+          <span>Version {boot?.version}</span>
+          <button
+            type="button"
+            className="gn-button"
+            disabled={updates.isPending}
+            onClick={() => updates.mutate()}
+          >
+            {updates.isPending ? "Vérification…" : "Vérifier"}
+          </button>
+        </div>
+      </Section>
+
+      <Section title="Découverte">
+        <div className="flex items-center justify-between gap-4 py-1.5">
+          <span>Présentation de Ghostnote</span>
+          <button
+            type="button"
+            className="gn-button"
+            onClick={() => {
+              props.onOpenChange(false);
+              void api.startOnboarding();
+            }}
+          >
+            Revoir
           </button>
         </div>
       </Section>

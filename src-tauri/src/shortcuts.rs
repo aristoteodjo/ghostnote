@@ -1,4 +1,4 @@
-use crate::{prefs::Shortcuts, shell};
+use crate::{onboarding, prefs::Shortcuts, shell};
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
@@ -14,7 +14,14 @@ pub fn register(app: &AppHandle, keys: &Shortcuts) -> Vec<String> {
     let manager = app.global_shortcut();
     let _ = manager.unregister_all();
     let actions: [(&str, Action); 3] = [
-        (&keys.toggle, shell::toggle),
+        (&keys.toggle, |app| {
+            if onboarding::is_open(app) {
+                // The tour lets people try it without leaving.
+                let _ = app.emit_to(onboarding::WINDOW, "onboarding:toggle", ());
+            } else {
+                shell::toggle(app);
+            }
+        }),
         (&keys.new_note, new_note),
         (&keys.click_through, |app| {
             let on = shell::snapshot(app).click_through;

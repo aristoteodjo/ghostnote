@@ -37,6 +37,8 @@ export type Prefs = {
   bubbleImage: string;
   /** Copy text as soon as the mouse has selected it. */
   copyOnSelect: boolean;
+  onboarded: boolean;
+  autoUpdate: boolean;
   notesDir: string;
   shortcuts: Shortcuts;
 };
@@ -45,6 +47,7 @@ export type Boot = {
   recovered: boolean;
   launchAtLogin: boolean;
   shortcutErrors: string[];
+  version: string;
 };
 export type ShellState = {
   view: "bubble" | "editor" | "hidden";
@@ -118,5 +121,10 @@ export const api = {
   editorSettled: () => invoke<void>("editor_settled"),
   setClickThrough: (on: boolean) => invoke<void>("set_click_through", { on }),
   bubbleMenu: () => invoke<void>("bubble_menu"),
+  startOnboarding: () => invoke<void>("start_onboarding"),
+  finishOnboarding: () => invoke<void>("finish_onboarding"),
+  /** Installs a newer version if there is one, and returns its number. */
+  checkUpdate: () => invoke<string | null>("check_update"),
+  restart: () => invoke<void>("restart"),
   quit: () => invoke<void>("quit"),
 };

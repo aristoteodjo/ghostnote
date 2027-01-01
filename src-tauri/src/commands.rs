@@ -1,10 +1,11 @@
 use crate::{
+    onboarding,
     prefs::{self, Prefs, VisibilityMode},
     search::{Hit, Meta},
     shell::{self, ShellState, View},
     shortcuts,
     store::{now_ms, Document, Snapshot, Store},
-    AppState,
+    updates, AppState,
 };
 use serde::Serialize;
 use tauri::{ipc, AppHandle, Manager, State, WebviewWindow, Wry};
@@ -34,6 +35,7 @@ pub struct Boot {
     recovered: bool,
     launch_at_login: bool,
     shortcut_errors: Vec<String>,
+    version: String,
 }
 
 /// Called once the editor webview listens to events.
@@ -41,17 +43,24 @@ pub struct Boot {
 pub fn boot(app: AppHandle, st: State<'_, AppState>) -> Boot {
     let first = st.shell.lock().unwrap().view.is_none();
     if first {
-        let fresh = st.session.lock().unwrap().last_doc.is_none();
-        let (mode, auto_close) = {
+        let (fresh, interrupted) = {
+            let session = st.session.lock().unwrap();
+            (session.last_doc.is_none(), session.onboarding)
+        };
+        let (mode, auto_close, onboarded) = {
             let prefs = st.prefs.lock().unwrap();
-            (prefs.mode, prefs.auto_close)
+            (prefs.mode, prefs.auto_close, prefs.onboarded)
         };
         let view = match mode {
             _ if fresh || !auto_close => View::Editor,
             VisibilityMode::Always | VisibilityMode::Bubble => View::Bubble,
             VisibilityMode::AutoHide => View::Hidden,
         };
-        shell::go(&app, view);
+        if onboarding::needed(onboarded, !fresh, interrupted) {
+            onboarding::open(&app);
+        } else {
+            shell::go(&app, view);
+        }
     }
     let last_doc = st.session.lock().unwrap().last_doc.clone();
     let boot = Boot {
@@ -59,6 +68,7 @@ pub fn boot(app: AppHandle, st: State<'_, AppState>) -> Boot {
         recovered: first && st.recovered,
         launch_at_login: app.autolaunch().is_enabled().unwrap_or(false),
         shortcut_errors: st.shortcut_errors.lock().unwrap().clone(),
+        version: app.package_info().version.to_string(),
     };
     boot
 }
@@ -70,8 +80,10 @@ pub fn get_prefs(st: State<'_, AppState>) -> Prefs {
 
 #[tauri::command]
 pub fn set_prefs(app: AppHandle, st: State<'_, AppState>, next: Prefs) -> Res<Prefs> {
-    let next = next.sanitized();
+    let mut next = next.sanitized();
     let previous = st.prefs.lock().unwrap().clone();
+    // Only the tour itself ends the tour.
+    next.onboarded = previous.onboarded;
     if next.shortcuts != previous.shortcuts {
         if let Some(error) = shortcuts::register(&app, &next.shortcuts)
             .into_iter()
@@ -114,7 +126,11 @@ async fn pick(
     );
     let picked = tauri::async_runtime::spawn_blocking(move || rx.recv().ok().flatten()).await;
     set(false);
-    shell::go(app, View::Editor);
+    if onboarding::is_open(app) {
+        onboarding::open(app);
+    } else {
+        shell::go(app, View::Editor);
+    }
     picked.ok().flatten()
 }
 
@@ -361,6 +377,28 @@ pub fn set_click_through(app: AppHandle, on: bool) {
 pub fn bubble_menu(app: AppHandle, window: WebviewWindow) -> Res<()> {
     let menu = shell::bubble_menu(&app).map_err(text)?;
     window.popup_menu(&menu).map_err(text)
+}
+
+#[tauri::command]
+pub fn start_onboarding(app: AppHandle) {
+    onboarding::open(&app);
+}
+
+#[tauri::command]
+pub fn finish_onboarding(app: AppHandle) {
+    onboarding::finish(&app);
+}
+
+#[tauri::command]
+pub async fn check_update(app: AppHandle) -> Res<Option<String>> {
+    updates::check(&app).await
+}
+
+/// Goes through the normal exit, so that it is not taken for a crash.
+#[tauri::command]
+pub fn restart(app: AppHandle) {
+    shell::mark_clean_exit(&app);
+    app.request_restart();
 }
 
 #[tauri::command]

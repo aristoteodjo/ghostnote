@@ -6,7 +6,8 @@ import { Bubble } from "@/modules/bubble/Bubble";
 import "@/styles/globals.css";
 
 const Workspace = lazy(() => import("@/modules/shell/Workspace"));
-const isBubble = new URLSearchParams(location.search).get("view") === "bubble";
+const Onboarding = lazy(() => import("@/modules/onboarding/Onboarding"));
+const view = new URLSearchParams(location.search).get("view");
 
 async function start() {
   if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
@@ -23,11 +24,11 @@ async function start() {
     <StrictMode>
       <ErrorBoundary>
         <QueryClientProvider client={client}>
-          {isBubble ? (
+          {view === "bubble" ? (
             <Bubble />
           ) : (
             <Suspense fallback={null}>
-              <Workspace />
+              {view === "onboarding" ? <Onboarding /> : <Workspace />}
             </Suspense>
           )}
         </QueryClientProvider>
