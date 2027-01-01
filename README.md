@@ -17,9 +17,21 @@ Notes Markdown flottantes pour macOS. Une bulle reste à portée, l'éditeur s'o
 | `⇧⌘P` | Mode privé |
 | `⇧⌘M` | Changer de mode d'édition |
 
+## Installer
+
+https://ghostnote-app.vercel.app : téléchargement et guide. 
+
+| | |
+| --- | --- |
+| Système | macOS 13.3 (Ventura) ou plus récent, testé sur macOS 27 |
+| Processeur | Puce Apple (M1 et suivantes), pas Intel |
+| Espace | Environ 10 Mo |
+| Internet | Seulement pour les mises à jour et les images en ligne |
+| Notes | Markdown `.md` en UTF-8, images PNG, JPEG, GIF et WebP |
+
 ## Compiler
 
-macOS 13 ou plus récent, Node 22+, pnpm et Rust 1.94+.
+macOS 13.3 ou plus récent, puce Apple, Node 22+, pnpm et Rust 1.94+.
 
 ```bash
 pnpm install

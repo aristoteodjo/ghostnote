@@ -11,9 +11,10 @@ Mémoire des agents et document d'architecture vivant. Le lire avant toute modif
 
 ## Architecture
 
-- `src-tauri/src/` : tout accès système. `shell.rs` (machine à états bulle / éditeur / masqué), `geometry.rs` (placement), `store.rs` (fichiers, historique), `search.rs` (index), `prefs.rs` (réglages, session), `shortcuts.rs`, `commands.rs`.
-- `src/modules/` : `bubble`, `shell` (Workspace, coordinateur), `editor`, `documents` (contrôleur, autosave), `search` (⌘F), `palette` (⌘K), `history`, `settings`.
-- Deux fenêtres, `bubble` et `editor`, converties en `NSPanel` non activants (`tauri-nspanel`). Les deux chargent `index.html`, `?view=` choisit.
+- `src-tauri/src/` : tout accès système. `shell.rs` (machine à états bulle / éditeur / masqué), `geometry.rs` (placement), `store.rs` (fichiers, historique), `search.rs` (index), `prefs.rs` (réglages, session), `shortcuts.rs`, `onboarding.rs` (visite du premier lancement), `updates.rs` (mises à jour), `commands.rs`.
+- `src/modules/` : `bubble`, `shell` (Workspace, coordinateur), `editor`, `documents` (contrôleur, autosave), `search` (⌘F), `palette` (⌘K), `history`, `settings`, `onboarding`.
+- `web/` : site public (TanStack Start, prérendu, Vercel), projet pnpm séparé. `scripts/release-mac.sh` y dépose le DMG, l'archive de mise à jour et `release.json`.
+- Deux fenêtres, `bubble` et `editor`, converties en `NSPanel` non activants (`tauri-nspanel`). Les deux chargent `index.html`, `?view=` choisit. Une troisième, `onboarding`, plein écran, n'existe que pendant la visite.
 - Le webview n'a que les permissions événements et déplacement. Tout le reste passe par `src/lib/api.ts` vers des commandes Rust.
 
 ## Invariants
@@ -24,6 +25,8 @@ Mémoire des agents et document d'architecture vivant. Le lire avant toute modif
 - Les opérations disque du contrôleur passent par sa file : jamais de sauvegarde vers un ancien nom.
 - Ne jamais tenir un verrou `Mutex` pendant un appel de fenêtre : ils sont synchrones avec le thread principal.
 - Aucune ressource distante ne se charge sans clic : images via `ImageWidget`, cellules de tableau via la liste blanche de `inlineToHtml`.
+- Une mise à jour est vérifiée avec la clé publique de `tauri.conf.json`. Changer cette clé ou l'adresse `endpoints` coupe les mises à jour des apps déjà installées.
+- Redémarrer passe par la commande `restart`, qui marque une sortie propre.
 - Un identifiant de note est son chemin relatif au dossier, validé par `store::resolve`.
 - Géométrie en points logiques. La bulle est ramenée sur un écran visible à chaque changement d'écran.
 - Positions de recherche en UTF-16, CRLF comptant pour un caractère.
@@ -44,6 +47,8 @@ Mémoire des agents et document d'architecture vivant. Le lire avant toute modif
 
 - Serveur web : Portly `ghostnote/web`, port 1470. `http://localhost:1470/?view=editor` marche dans un navigateur grâce à `src/lib/dev-mock.ts`.
 - Vérifier : `pnpm check-types`, `pnpm lint`, `pnpm test`, `pnpm build`, `cargo test` et clippy dans `src-tauri`.
+- Site : Portly `ghostnote/site`, port 1471. Dans `web/` : `pnpm check-types`, `pnpm lint`, `pnpm build`.
+- Publier : `pnpm release` puis `pnpm deploy:web`, voir `docs/release.md`.
 - App : `pnpm tauri build` (ou `--debug --bundles app`, bien plus rapide).
 - Essai sans toucher aux vraies notes : lancer le binaire avec `HOME=<dossier temporaire>`.
 
@@ -63,8 +68,14 @@ Mémoire des agents et document d'architecture vivant. Le lire avant toute modif
 - 2027-01-01 : discrétion en partage d'écran désactivée par défaut, macOS ne la garantit pas pour toutes les apps.
 - 2027-01-01 : icône de la bulle au choix (`bubbleIcon` : `ghost` par défaut, `classic`, `custom`). L'image choisie est copiée dans `bubble/`, seul dossier ajouté à la portée `asset:`.
 - 2027-01-01 : `copyOnSelect`, activé par défaut : copie au relâchement de la souris, jamais pour une sélection au clavier, pour pouvoir encore coller par-dessus du texte.
+- 2027-01-01 : visite de premier lancement inspirée d'Arc (halo, dégradé, étapes). Montrée seulement sans note existante, ou si elle a été interrompue. Rejouable depuis les réglages.
+- 2027-01-01 : site sur https://ghostnote-app.vercel.app (`ghostnote.vercel.app` est pris). Il affiche la marche à suivre Gatekeeper tant que `release.json` dit `notarized: false`.
+- 2027-01-01 : mises à jour automatiques, désactivables (`autoUpdate`). Au lancement, puis toutes les 6 h. Clé privée hors du dépôt : `~/.tauri/ghostnote.key`.
+- 2027-01-01 : macOS 13.3 au minimum, car Tailwind v4 et `color-mix` demandent Safari 16.4. `minimumSystemVersion` alimente le site par `release.json`. La liste de compatibilité est dans `web/src/content/site.ts`.
+- 2027-01-01 : Apple Silicon seulement, la cible Intel n'est pas installée sur la machine de compilation.
 
 ### Ouvertes
 
 - La stack du brief initial était tronquée : Tauri retenu par convention.
-- Signature Developer ID, notarisation et mises à jour.
+- Signature Developer ID et notarisation : script prêt, il manque le compte Apple Developer et son certificat.
+- Pages légales du site : éditeur, adresse, licence à compléter.

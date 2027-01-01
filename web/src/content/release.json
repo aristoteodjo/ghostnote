@@ -1,0 +1,8 @@
+{
+  "version": "0.1.1",
+  "notarized": false,
+  "sha256": "80076bf75b2b9c023c05e443a2eeed2a5fa6811cf2bd4dedd187ac32a392217a",
+  "megabytes": 7.1,
+  "minimum": "13.3",
+  "arch": "arm64"
+}
