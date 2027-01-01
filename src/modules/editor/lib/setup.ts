@@ -37,6 +37,7 @@ import {
   toggleList,
   toggleQuote,
 } from "./commands";
+import { copyOnSelect } from "./copy-on-select";
 import { livePreview } from "./live-preview";
 import { type EditorMode, editorMode, notesDir } from "./mode";
 import { richEditing } from "./rich";
@@ -48,6 +49,8 @@ export type EditorHooks = {
   onLink: () => void;
   onOpenUrl: (url: string) => void;
   onError: (message: string) => void;
+  copyOnSelect: () => boolean;
+  onCopied: () => void;
 };
 
 const config = new Compartment();
@@ -144,6 +147,7 @@ export function createState(
       }),
       selectionToolbar(hooks.onLink),
       markdownClipboard(hooks.onError),
+      copyOnSelect(hooks.copyOnSelect, hooks.onCopied),
       links(hooks.onOpenUrl),
       EditorView.domEventHandlers({ keydown: digitShortcuts }),
       keymap.of([

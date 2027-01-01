@@ -508,6 +508,16 @@ li:hover > .gn-note-delete,
   font: 12.5px/1.4 var(--font-sans);
 }
 
+/* Shown at every selection: must not cover the text. */
+.gn-toast-pill[data-sonner-toast][data-styled="true"] {
+  right: 0;
+  left: 0;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 4px 11px;
+  border-radius: 99px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

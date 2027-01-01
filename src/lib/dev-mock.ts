@@ -31,6 +31,7 @@ export function installMock() {
     theme: "system",
     bubbleIcon: "ghost",
     bubbleImage: "",
+    copyOnSelect: true,
     notesDir: "/mock",
     shortcuts: {
       toggle: "Alt+Super+KeyG",

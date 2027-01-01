@@ -5,6 +5,7 @@ Notes Markdown flottantes pour macOS. Une bulle reste à portée, l'éditeur s'o
 - **Trois modes d'édition** : riche, hybride et source, sans jamais altérer le Markdown.
 - **Recherche** : `⌘K` dans toutes les notes, `⌘F` dans la note ouverte.
 - **Mode privé** : demande à macOS d'exclure la fenêtre des captures et partages d'écran. Certaines apps peuvent l'ignorer, vérifiez avant une présentation.
+- **Copie à la sélection** : le texte sélectionné à la souris est copié aussitôt (désactivable).
 - **Bulle à votre image** : icône au choix dans les réglages.
 - **Local** : de simples fichiers `.md` dans `~/Ghostnote`, sans compte.
 

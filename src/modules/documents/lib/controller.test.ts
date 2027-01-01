@@ -62,6 +62,8 @@ beforeEach(() => {
       onLink: () => undefined,
       onOpenUrl: () => undefined,
       onError: () => undefined,
+      copyOnSelect: () => false,
+      onCopied: () => undefined,
     },
   });
   unmount = controller.mount(document.body);

@@ -61,6 +61,7 @@ pub struct Prefs {
     pub bubble_icon: BubbleIcon,
     /// Our own copy of the chosen image, empty when there is none.
     pub bubble_image: String,
+    pub copy_on_select: bool,
     pub notes_dir: String,
     pub shortcuts: Shortcuts,
 }
@@ -86,6 +87,7 @@ impl Default for Prefs {
             theme: "system".into(),
             bubble_icon: BubbleIcon::Ghost,
             bubble_image: String::new(),
+            copy_on_select: true,
             notes_dir,
             shortcuts: Shortcuts::default(),
         }
@@ -213,6 +215,7 @@ mod tests {
     fn older_settings_get_the_new_bubble() {
         let prefs: Prefs = serde_json::from_str(r#"{"theme":"sand"}"#).unwrap();
         assert_eq!(prefs.bubble_icon, BubbleIcon::Ghost);
+        assert!(prefs.copy_on_select);
         let lost: Prefs = serde_json::from_str(r#"{"bubbleIcon":"custom"}"#).unwrap();
         assert_eq!(lost.sanitized().bubble_icon, BubbleIcon::Ghost);
     }

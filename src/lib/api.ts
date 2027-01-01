@@ -35,6 +35,8 @@ export type Prefs = {
   bubbleIcon: BubbleIcon;
   /** Absolute path of the imported image, empty when there is none. */
   bubbleImage: string;
+  /** Copy text as soon as the mouse has selected it. */
+  copyOnSelect: boolean;
   notesDir: string;
   shortcuts: Shortcuts;
 };

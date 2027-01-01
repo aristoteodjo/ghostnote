@@ -222,6 +222,15 @@ export function SettingsModal(props: {
         />
       </Section>
 
+      <Section title="Édition">
+        <Toggle
+          label="Copier en sélectionnant"
+          hint="Le texte sélectionné à la souris est copié dès que vous relâchez. Une sélection au clavier ne remplace pas le presse-papiers."
+          checked={prefs.copyOnSelect}
+          onChange={(copyOnSelect) => update({ copyOnSelect })}
+        />
+      </Section>
+
       <Section title="Raccourcis globaux">
         {KEYS.map(({ name, label }) => (
           <ShortcutField

@@ -34,6 +34,8 @@ function open(marked: string, mode: EditorMode = "rich") {
       onLink: noop,
       onOpenUrl: noop,
       onError: noop,
+      copyOnSelect: () => false,
+      onCopied: noop,
     }),
   });
   views.push(view);

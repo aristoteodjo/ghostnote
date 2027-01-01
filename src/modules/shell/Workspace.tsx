@@ -1,4 +1,4 @@
-import { api, type ShellState } from "@/lib/api";
+import { api, type Prefs, type ShellState } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useTauriEvent } from "@/lib/use-tauri-event";
 import { AppearancePopover } from "@/modules/appearance/AppearancePopover";
@@ -76,6 +76,14 @@ export default function Workspace() {
           },
           onOpenUrl: (url) => void api.openLink(url).catch(fail),
           onError: fail,
+          copyOnSelect: () =>
+            client.getQueryData<Prefs>(["prefs"])?.copyOnSelect ?? false,
+          onCopied: () =>
+            toast("Copié", {
+              id: "copied",
+              duration: 1000,
+              className: "gn-toast gn-toast-pill",
+            }),
         },
       }),
   );

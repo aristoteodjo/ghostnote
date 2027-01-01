@@ -62,6 +62,7 @@ Mémoire des agents et document d'architecture vivant. Le lire avant toute modif
 - 2027-01-01 : huit thèmes dans `styles/themes.css`, contrastes AA vérifiés par `themes.test.ts`. L'opacité ne touche que le fond, jamais le texte.
 - 2027-01-01 : discrétion en partage d'écran désactivée par défaut, macOS ne la garantit pas pour toutes les apps.
 - 2027-01-01 : icône de la bulle au choix (`bubbleIcon` : `ghost` par défaut, `classic`, `custom`). L'image choisie est copiée dans `bubble/`, seul dossier ajouté à la portée `asset:`.
+- 2027-01-01 : `copyOnSelect`, activé par défaut : copie au relâchement de la souris, jamais pour une sélection au clavier, pour pouvoir encore coller par-dessus du texte.
 
 ### Ouvertes
 
