@@ -6,3 +6,9 @@ src-tauri/gen
 *.local
 account.md
 .env
+web/public/download
+web/.output
+web/.tanstack
+.vercel
+*.key
+*.key.pub

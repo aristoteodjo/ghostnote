@@ -11,7 +11,9 @@
     "test": "vitest run",
     "check-types": "tsc --noEmit",
     "lint": "biome lint --error-on-warnings ./src",
-    "format": "biome format --write ./src"
+    "format": "biome format --write ./src",
+    "release": "scripts/release-mac.sh",
+    "deploy:web": "vercel deploy --prod --cwd web"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
