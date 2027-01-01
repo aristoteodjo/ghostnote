@@ -15,10 +15,10 @@ export function installMock() {
   let last: string | null = null;
   let shell: ShellState = {
     view: "editor",
-    pinned: false,
     clickThrough: false,
   };
   let prefs: Prefs = {
+    autoClose: false,
     mode: "bubble",
     alwaysOnTop: true,
     privacy: false,
@@ -137,7 +137,6 @@ export function installMock() {
       void emit("editor:hide");
       setTimeout(() => void emit("editor:show", [560, 40]), 1200);
     },
-    set_pinned: ({ on }) => setShell({ pinned: on }),
     set_click_through: ({ on }) => setShell({ clickThrough: on }),
   };
   mockIPC((command, args) => handlers[command]?.(args) ?? null, {

@@ -42,19 +42,19 @@ pub enum View {
 pub struct Shell {
     pub view: Option<View>,
     pub focused: bool,
-    pub pinned: bool,
     pub click_through: bool,
     /// A native dialog is open: losing focus to it is not leaving the app.
     pub dialog_open: bool,
     /// Last position we set ourselves, to tell user drags apart.
     placed: Option<(f64, f64)>,
+    /// Frame to return to after a zoom, and whether the user had placed it.
+    unzoomed: Option<(Rect, Option<(f64, f64)>)>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShellState {
     pub view: View,
-    pub pinned: bool,
     pub click_through: bool,
 }
 
@@ -67,11 +67,7 @@ pub fn rest_view(mode: VisibilityMode) -> View {
 }
 
 pub fn on_focus_lost(mode: VisibilityMode, held: bool) -> Option<View> {
-    match mode {
-        VisibilityMode::Always => None,
-        _ if held => None,
-        mode => Some(rest_view(mode)),
-    }
+    (!held).then(|| rest_view(mode))
 }
 
 pub fn on_toggle(view: View, focused: bool, mode: VisibilityMode) -> View {
@@ -103,7 +99,6 @@ pub fn snapshot(app: &AppHandle) -> ShellState {
     let shell = st.shell.lock().unwrap();
     ShellState {
         view: shell.view.unwrap_or(View::Hidden),
-        pinned: shell.pinned,
         click_through: shell.click_through,
     }
 }
@@ -352,6 +347,46 @@ pub fn finish_hide(app: &AppHandle) {
     });
 }
 
+/// Fills the work area, or returns to the previous frame.
+pub fn zoom(app: &AppHandle) {
+    let app = app.clone();
+    let _ = app.clone().run_on_main_thread(move || {
+        let Some(win) = window(&app, EDITOR) else {
+            return;
+        };
+        let (Some((x, y)), Ok(scale), Ok(size)) =
+            (logical_position(&win), win.scale_factor(), win.inner_size())
+        else {
+            return;
+        };
+        let size = size.to_logical::<f64>(scale);
+        let now = Rect {
+            x,
+            y,
+            w: size.width,
+            h: size.height,
+        };
+        let Some(screen) = screen_for(now, &screens(&win)) else {
+            return;
+        };
+        let full = (now.w - screen.w).abs() < 2.0 && (now.h - screen.h).abs() < 2.0;
+        let previous = state(&app).shell.lock().unwrap().unzoomed.take();
+        let target = match previous {
+            Some((rect, pos)) if full => {
+                state(&app).session.lock().unwrap().editor_pos = pos;
+                clamp_into(rect, screen)
+            }
+            _ => {
+                let pos = session_of(&app).editor_pos;
+                state(&app).shell.lock().unwrap().unzoomed = Some((now, pos));
+                screen
+            }
+        };
+        let _ = win.set_size(LogicalSize::new(target.w, target.h));
+        let _ = win.set_position(LogicalPosition::new(target.x, target.y));
+    });
+}
+
 pub fn toggle(app: &AppHandle) {
     let (view, focused) = {
         let st = state(app);
@@ -382,10 +417,13 @@ pub fn set_click_through(app: &AppHandle, on: bool) {
 pub fn editor_focus(app: &AppHandle, focused: bool) {
     let next = {
         let st = state(app);
-        let mode = st.prefs.lock().unwrap().mode;
+        let (mode, auto_close) = {
+            let prefs = st.prefs.lock().unwrap();
+            (prefs.mode, prefs.auto_close)
+        };
         let mut shell = st.shell.lock().unwrap();
         shell.focused = focused;
-        let held = shell.pinned || shell.click_through || shell.dialog_open;
+        let held = !auto_close || shell.click_through || shell.dialog_open;
         if focused || shell.view != Some(View::Editor) {
             None
         } else {
@@ -534,7 +572,6 @@ mod tests {
 
     #[test]
     fn leaving_the_app_follows_the_mode() {
-        assert_eq!(on_focus_lost(Always, false), None);
         assert_eq!(on_focus_lost(Bubble, false), Some(View::Bubble));
         assert_eq!(on_focus_lost(AutoHide, false), Some(View::Hidden));
         assert_eq!(on_focus_lost(Bubble, true), None);
@@ -547,7 +584,6 @@ mod tests {
         assert_eq!(on_toggle(View::Editor, true, Bubble), View::Bubble);
         assert_eq!(on_toggle(View::Editor, true, AutoHide), View::Hidden);
         assert_eq!(on_toggle(View::Hidden, false, AutoHide), View::Editor);
-        assert_eq!(on_toggle(View::Bubble, true, Always), View::Editor);
     }
 
     #[test]
@@ -556,6 +592,5 @@ mod tests {
             assert!(!bubble_visible(view, AutoHide));
         }
         assert!(bubble_visible(View::Editor, Bubble));
-        assert!(!bubble_visible(View::Editor, Always));
     }
 }

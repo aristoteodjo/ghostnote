@@ -1,14 +1,26 @@
-import { invoke } from "@tauri-apps/api/core";
 import type { EditorMode } from "@/modules/editor/lib/mode";
+import { invoke } from "@tauri-apps/api/core";
 
-export type VisibilityMode = "always" | "bubble" | "autoHide";
-export type Theme = "system" | "light" | "dark";
+export type VisibilityMode = "bubble" | "autoHide";
+export type Theme =
+  | "system"
+  | "light"
+  | "sand"
+  | "mint"
+  | "rose"
+  | "dark"
+  | "graphite"
+  | "dusk"
+  | "forest";
 export type Shortcuts = {
   toggle: string;
   newNote: string;
   clickThrough: string;
 };
 export type Prefs = {
+  /** Close the editor when another window takes focus. */
+  autoClose: boolean;
+  /** What stays on screen once it is closed. */
   mode: VisibilityMode;
   alwaysOnTop: boolean;
   privacy: boolean;
@@ -30,7 +42,6 @@ export type Boot = {
 };
 export type ShellState = {
   view: "bubble" | "editor" | "hidden";
-  pinned: boolean;
   clickThrough: boolean;
 };
 export type DocMeta = {
@@ -94,9 +105,10 @@ export const api = {
   shellState: () => invoke<ShellState>("shell_state"),
   toggle: () => invoke<void>("shell_toggle"),
   collapse: () => invoke<void>("shell_collapse"),
+  hide: () => invoke<void>("shell_hide"),
+  zoom: () => invoke<void>("shell_zoom"),
   finishHide: () => invoke<void>("finish_hide"),
   editorSettled: () => invoke<void>("editor_settled"),
-  setPinned: (on: boolean) => invoke<void>("set_pinned", { on }),
   setClickThrough: (on: boolean) => invoke<void>("set_click_through", { on }),
   bubbleMenu: () => invoke<void>("bubble_menu"),
   quit: () => invoke<void>("quit"),

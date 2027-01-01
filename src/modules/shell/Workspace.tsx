@@ -1,42 +1,32 @@
-import { Menu } from "@base-ui/react/menu";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ChevronDown,
-  Ellipsis,
-  Eye,
-  EyeOff,
-  Minus,
-  PanelLeft,
-  Pin,
-  SquarePen,
-} from "lucide-react";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { Toaster, toast } from "sonner";
 import { api, type ShellState } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useTauriEvent } from "@/lib/use-tauri-event";
+import { AppearancePopover } from "@/modules/appearance/AppearancePopover";
+import { OpacitySlider } from "@/modules/appearance/OpacitySlider";
+import { nextOpacity } from "@/modules/appearance/lib/themes";
+import { useTheme } from "@/modules/appearance/lib/use-theme";
 import { DocumentController } from "@/modules/documents/lib/controller";
-import { Sidebar } from "@/modules/documents/Sidebar";
 import { WELCOME } from "@/modules/documents/lib/welcome";
+import { Sidebar } from "@/modules/documents/Sidebar";
+import { LinkModal } from "@/modules/editor/LinkModal";
 import {
   type LinkTarget,
   linkAtSelection,
   linkMarkdown,
 } from "@/modules/editor/lib/commands";
 import { EDITOR_MODES, type EditorMode } from "@/modules/editor/lib/mode";
-import { LinkModal } from "@/modules/editor/LinkModal";
 import { HistoryModal } from "@/modules/history/HistoryModal";
 import { Palette } from "@/modules/palette/Palette";
 import { FindBar } from "@/modules/search/FindBar";
 import { formatShortcut, learnKeyLabel } from "@/modules/settings/lib/shortcut";
 import { usePrefs } from "@/modules/settings/lib/use-prefs";
 import { SettingsModal } from "@/modules/settings/SettingsModal";
+import { Menu } from "@base-ui/react/menu";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Ellipsis, PanelLeft, SquarePen } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Toaster, toast } from "sonner";
+import { PrivacySwitch, TrafficLights } from "./WindowControls";
 
 const EXIT_MS = 130;
 const ENTER_MS = 200;
@@ -59,19 +49,6 @@ type Phase = "closed" | "open" | "closing";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const fail = (error: unknown) => toast.error(String(error));
-
-function useDarkTheme(theme: string | undefined) {
-  useLayoutEffect(() => {
-    const media = matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      const dark = theme === "dark" || (theme !== "light" && media.matches);
-      document.documentElement.classList.toggle("dark", dark);
-    };
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, [theme]);
-}
 
 export default function Workspace() {
   const client = useQueryClient();
@@ -114,7 +91,7 @@ export default function Workspace() {
   const notesDir = prefs?.notesDir;
   const mode = prefs?.editorMode;
 
-  useDarkTheme(prefs?.theme);
+  useTheme(prefs?.theme);
 
   useEffect(() => {
     if (!ready || !host.current) return;
@@ -160,7 +137,10 @@ export default function Workspace() {
     void controller.sync();
     focusEditor();
     void wait(ENTER_MS).then(() => {
-      if (phaseRef.current === "open") void api.editorSettled();
+      if (phaseRef.current !== "open") return;
+      void api.editorSettled();
+      // Becoming key, WebKit focuses the first control: give it to the text.
+      if (!document.querySelector('[role="dialog"]')) focusEditor();
     });
   });
   useTauriEvent("editor:hide", () => {
@@ -242,6 +222,13 @@ export default function Workspace() {
       const actions: Record<string, () => void> = e.shiftKey
         ? {
             p: togglePrivacy,
+            o: () => {
+              const opacity = nextOpacity(prefs?.opacity ?? 1);
+              update({ opacity });
+              toast(`Opacité ${Math.round(opacity * 100)} %`, {
+                id: "opacity",
+              });
+            },
             m: () => {
               const at = EDITOR_MODES.indexOf(mode ?? "hybrid");
               const next = EDITOR_MODES[(at + 1) % EDITOR_MODES.length];
@@ -271,7 +258,6 @@ export default function Workspace() {
   });
 
   const words = useWordCount(controller, doc?.id, status);
-  const pinned = shell?.pinned ?? false;
   const clickThrough = shell?.clickThrough ?? false;
 
   return (
@@ -287,25 +273,25 @@ export default function Workspace() {
         } as React.CSSProperties
       }
     >
-      <header
-        data-tauri-drag-region
-        className="flex h-11 shrink-0 items-center gap-1 px-2.5"
-      >
-        <button
-          type="button"
-          className="gn-icon-button"
-          aria-pressed={sidebar}
-          aria-label="Notes précédentes"
-          title="Notes précédentes (⌥⌘S)"
-          onClick={toggleSidebar}
-        >
-          <PanelLeft size={15} />
-        </button>
+      <header data-tauri-drag-region className="gn-header">
+        <div data-tauri-drag-region className="flex items-center gap-3">
+          <TrafficLights />
+          <button
+            type="button"
+            className="gn-icon-button"
+            aria-pressed={sidebar}
+            aria-label="Notes précédentes"
+            title="Notes précédentes (⌥⌘S)"
+            onClick={toggleSidebar}
+          >
+            <PanelLeft size={16} />
+          </button>
+        </div>
         {renaming && doc ? (
           <input
             // biome-ignore lint/a11y/noAutofocus: replaces the title just clicked
             autoFocus
-            className="gn-field min-w-0 flex-1 font-semibold"
+            className="gn-field w-full min-w-0 text-center font-semibold"
             aria-label="Nom de la note"
             defaultValue={doc.title}
             onFocus={(e) => e.target.select()}
@@ -326,121 +312,96 @@ export default function Workspace() {
           <button
             type="button"
             className="gn-title"
-            title="Toutes les notes (⌘K)"
-            onClick={() => setOverlay("palette")}
-            onDoubleClick={() => {
-              setOverlay(null);
-              setRenaming(true);
-            }}
+            title="Renommer la note"
+            disabled={!doc}
+            onClick={() => setRenaming(true)}
           >
-            <span className="truncate">{doc?.title ?? "Ghostnote"}</span>
-            <ChevronDown size={13} className="shrink-0 text-soft" />
+            {doc?.title ?? "Ghostnote"}
           </button>
         )}
-        <div data-tauri-drag-region className="h-full min-w-4 flex-1" />
-        <button
-          type="button"
-          className="gn-privacy"
-          aria-pressed={privacy}
-          aria-label="Mode privé"
-          title={
-            privacy
-              ? "Masqué des partages d'écran (⇧⌘P pour afficher)"
-              : "Visible dans les partages d'écran (⇧⌘P pour masquer)"
-          }
-          onClick={togglePrivacy}
+        <div
+          data-tauri-drag-region
+          className="flex items-center justify-end gap-1.5"
         >
-          {privacy ? <EyeOff size={15} /> : <Eye size={15} />}
-          <span className="max-[440px]:hidden">
-            {privacy ? "Privé" : "Visible"}
-          </span>
-        </button>
-        <button
-          type="button"
-          className="gn-icon-button max-[340px]:hidden!"
-          aria-label="Nouvelle note"
-          title="Nouvelle note (⌘N)"
-          onClick={createNote}
-        >
-          <SquarePen size={15} />
-        </button>
-        {prefs?.mode !== "always" && (
           <button
             type="button"
             className="gn-icon-button max-[340px]:hidden!"
-            aria-pressed={pinned}
-            aria-label="Garder ouvert"
-            title="Garder ouvert quand je change d'app"
-            onClick={() => void api.setPinned(!pinned)}
+            aria-label="Nouvelle note"
+            title="Nouvelle note (⌘N)"
+            onClick={createNote}
           >
-            <Pin size={15} />
+            <SquarePen size={15} />
           </button>
-        )}
-        <Menu.Root>
-          <Menu.Trigger
-            className="gn-icon-button"
-            aria-label="Actions de la note"
-          >
-            <Ellipsis size={16} />
-          </Menu.Trigger>
-          <Menu.Portal container={document.getElementById("frame")}>
-            <Menu.Positioner className="z-50" sideOffset={4} align="end">
-              <Menu.Popup className="gn-menu">
-                <Menu.Item onClick={createNote}>
-                  Nouvelle note <kbd>⌘N</kbd>
-                </Menu.Item>
-                <Menu.Separator className="my-1 h-px bg-line" />
-                <Menu.Item disabled={!doc} onClick={() => setRenaming(true)}>
-                  Renommer
-                </Menu.Item>
-                <Menu.Item
-                  disabled={!doc}
-                  onClick={() =>
-                    doc && void controller.duplicate(doc.id).catch(fail)
-                  }
-                >
-                  Dupliquer
-                </Menu.Item>
-                <Menu.Item
-                  disabled={!doc}
-                  onClick={() => setOverlay("history")}
-                >
-                  Versions précédentes
-                </Menu.Item>
-                <Menu.Item
-                  disabled={!doc}
-                  onClick={() => doc && void api.revealDoc(doc.id).catch(fail)}
-                >
-                  Afficher dans le Finder
-                </Menu.Item>
-                <Menu.Separator className="my-1 h-px bg-line" />
-                <Menu.Item onClick={openFind}>
-                  Chercher dans la note <kbd>⌘F</kbd>
-                </Menu.Item>
-                <Menu.Item onClick={() => setOverlay("settings")}>
-                  Réglages <kbd>⌘,</kbd>
-                </Menu.Item>
-                <Menu.Separator className="my-1 h-px bg-line" />
-                <Menu.Item
-                  className="text-danger"
-                  disabled={!doc}
-                  onClick={() => doc && remove.mutate(doc.id)}
-                >
-                  Mettre à la corbeille
-                </Menu.Item>
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
-        <button
-          type="button"
-          className="gn-icon-button"
-          aria-label="Réduire"
-          title="Réduire (⌘W)"
-          onClick={() => void api.collapse()}
-        >
-          <Minus size={16} />
-        </button>
+          {prefs && <AppearancePopover prefs={prefs} update={update} />}
+          <PrivacySwitch on={privacy} onToggle={togglePrivacy} />
+          <Menu.Root>
+            <Menu.Trigger
+              className="gn-icon-button"
+              aria-label="Actions de la note"
+            >
+              <Ellipsis size={16} />
+            </Menu.Trigger>
+            <Menu.Portal container={document.getElementById("frame")}>
+              <Menu.Positioner className="z-50" sideOffset={4} align="end">
+                <Menu.Popup className="gn-menu">
+                  <Menu.Item onClick={createNote}>
+                    Nouvelle note <kbd>⌘N</kbd>
+                  </Menu.Item>
+                  <Menu.Separator className="my-1 h-px bg-line" />
+                  <Menu.Item disabled={!doc} onClick={() => setRenaming(true)}>
+                    Renommer
+                  </Menu.Item>
+                  <Menu.Item
+                    disabled={!doc}
+                    onClick={() =>
+                      doc && void controller.duplicate(doc.id).catch(fail)
+                    }
+                  >
+                    Dupliquer
+                  </Menu.Item>
+                  <Menu.Item
+                    disabled={!doc}
+                    onClick={() => setOverlay("history")}
+                  >
+                    Versions précédentes
+                  </Menu.Item>
+                  <Menu.Item
+                    disabled={!doc}
+                    onClick={() =>
+                      doc && void api.revealDoc(doc.id).catch(fail)
+                    }
+                  >
+                    Afficher dans le Finder
+                  </Menu.Item>
+                  <Menu.Separator className="my-1 h-px bg-line" />
+                  <Menu.CheckboxItem
+                    checked={prefs?.autoClose ?? false}
+                    onCheckedChange={(autoClose) => update({ autoClose })}
+                  >
+                    Fermer quand je change de fenêtre
+                    <Menu.CheckboxItemIndicator>
+                      <Check size={14} />
+                    </Menu.CheckboxItemIndicator>
+                  </Menu.CheckboxItem>
+                  <Menu.Item onClick={openFind}>
+                    Chercher dans la note <kbd>⌘F</kbd>
+                  </Menu.Item>
+                  <Menu.Item onClick={() => setOverlay("settings")}>
+                    Réglages <kbd>⌘,</kbd>
+                  </Menu.Item>
+                  <Menu.Separator className="my-1 h-px bg-line" />
+                  <Menu.Item
+                    className="text-danger"
+                    disabled={!doc}
+                    onClick={() => doc && remove.mutate(doc.id)}
+                  >
+                    Mettre à la corbeille
+                  </Menu.Item>
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
+        </div>
       </header>
 
       {clickThrough && prefs && (
@@ -474,7 +435,13 @@ export default function Workspace() {
         <main ref={host} className="gn-editor min-w-0 flex-1" />
       </div>
 
-      <footer className="[@media(max-height:180px)]:hidden! flex h-8 shrink-0 items-center gap-3 px-3 text-[11.5px] text-soft">
+      <footer className="[@media(max-height:180px)]:hidden! flex h-9 shrink-0 items-center gap-3 border-t border-line px-3 text-[11.5px] text-soft">
+        {prefs && (
+          <OpacitySlider
+            value={prefs.opacity}
+            onChange={(opacity) => update({ opacity })}
+          />
+        )}
         <div
           role="radiogroup"
           aria-label="Mode d'édition"
@@ -501,12 +468,12 @@ export default function Workspace() {
         <span
           role="status"
           className={cn(
-            "gn-status max-[340px]:ml-auto",
+            "gn-status whitespace-nowrap max-[340px]:ml-auto",
             status === "error" && "text-danger",
           )}
           data-status={status}
         >
-          <span className={cn(status !== "error" && "max-[280px]:sr-only")}>
+          <span className={cn(status !== "error" && "max-[560px]:sr-only")}>
             {STATUS_LABEL[status]}
           </span>
         </span>

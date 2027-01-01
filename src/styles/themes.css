@@ -1,0 +1,136 @@
+/* One block per theme. Text pairs are checked for AA in themes.test.ts. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --surface: #f9fbfc;
+  --raised: #ffffff;
+  --sunken: #edf2f4;
+  --ink: #17262d;
+  --soft: #586a73;
+  --line: #dbe3e7;
+  --accent: #1a6f8b;
+  --on-accent: #ffffff;
+  --tint: #d6ebf2;
+  --mark: #ffdf8a;
+  --danger: #b3382c;
+}
+
+[data-theme="sand"] {
+  color-scheme: light;
+  --surface: #faf5ea;
+  --raised: #fffdf7;
+  --sunken: #f0e8d8;
+  --ink: #33291c;
+  --soft: #695b46;
+  --line: #e3d8c3;
+  --accent: #8a5015;
+  --on-accent: #ffffff;
+  --tint: #f3e2c6;
+  --mark: #ffd978;
+  --danger: #a93a28;
+}
+
+[data-theme="mint"] {
+  color-scheme: light;
+  --surface: #f1f8f3;
+  --raised: #ffffff;
+  --sunken: #e2eee6;
+  --ink: #17291f;
+  --soft: #4d6255;
+  --line: #d0e0d6;
+  --accent: #23704a;
+  --on-accent: #ffffff;
+  --tint: #d0eadb;
+  --mark: #ffe08a;
+  --danger: #b3382c;
+}
+
+[data-theme="rose"] {
+  color-scheme: light;
+  --surface: #fdf5f7;
+  --raised: #ffffff;
+  --sunken: #f6e7ec;
+  --ink: #33202a;
+  --soft: #70545f;
+  --line: #ecd8df;
+  --accent: #a63a66;
+  --on-accent: #ffffff;
+  --tint: #f8dbe6;
+  --mark: #ffdf8a;
+  --danger: #b3382c;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #131c21;
+  --raised: #1b262c;
+  --sunken: #0d1519;
+  --ink: #e2ebee;
+  --soft: #9db0b9;
+  --line: #2b3a42;
+  --accent: #66bcd8;
+  --on-accent: #0c2530;
+  --tint: #1d3f4d;
+  --mark: #7a5b12;
+  --danger: #f08a7c;
+}
+
+[data-theme="graphite"] {
+  color-scheme: dark;
+  --surface: #1c1c1e;
+  --raised: #28282b;
+  --sunken: #121213;
+  --ink: #ededee;
+  --soft: #acacb2;
+  --line: #3a3a3e;
+  --accent: #f0a95b;
+  --on-accent: #2a1800;
+  --tint: #453420;
+  --mark: #6f5210;
+  --danger: #f58f80;
+}
+
+[data-theme="dusk"] {
+  color-scheme: dark;
+  --surface: #1d1928;
+  --raised: #272236;
+  --sunken: #151120;
+  --ink: #ebe6f5;
+  --soft: #b0a8c6;
+  --line: #393150;
+  --accent: #b9a2f2;
+  --on-accent: #1d1333;
+  --tint: #3a2f5c;
+  --mark: #6e5514;
+  --danger: #f58f90;
+}
+
+[data-theme="forest"] {
+  color-scheme: dark;
+  --surface: #14201a;
+  --raised: #1c2b23;
+  --sunken: #0d1611;
+  --ink: #e2ede5;
+  --soft: #9fb4a6;
+  --line: #2c3f34;
+  --accent: #7fce9f;
+  --on-accent: #0d2517;
+  --tint: #214634;
+  --mark: #6a5a12;
+  --danger: #f29383;
+}
+
+:root {
+  --hover: color-mix(in srgb, var(--ink) 8%, transparent);
+  --syn-keyword: #9c3f7a;
+  --syn-string: #2f7a4d;
+  --syn-number: #a9581a;
+  --syn-name: #1a6f8b;
+}
+
+.dark {
+  --syn-keyword: #e59bc8;
+  --syn-string: #8fd1a5;
+  --syn-number: #eab078;
+  --syn-name: #7cc7df;
+}

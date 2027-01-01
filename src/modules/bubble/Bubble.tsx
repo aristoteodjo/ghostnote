@@ -1,9 +1,11 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useRef } from "react";
 import { Ghost } from "@/components/shared/ghost";
 import { api, type ShellState } from "@/lib/api";
 import { useTauriEvent } from "@/lib/use-tauri-event";
+import { useTheme } from "@/modules/appearance/lib/use-theme";
+import { usePrefs } from "@/modules/settings/lib/use-prefs";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useRef } from "react";
 
 const DRAG_THRESHOLD = 4;
 
@@ -16,6 +18,8 @@ export function Bubble() {
   useTauriEvent<ShellState>("shell:state", (next) =>
     client.setQueryData(["shell"], next),
   );
+  const { prefs } = usePrefs();
+  useTheme(prefs?.theme);
   const press = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
   const open = shell?.view === "editor";

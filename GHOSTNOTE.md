@@ -56,8 +56,10 @@ Mémoire des agents et document d'architecture vivant. Le lire avant toute modif
 ## Décisions
 
 - 2027-01-01 : CodeMirror 6 pour les trois modes, pour la fidélité du Markdown.
-- 2027-01-01 : repris de Ghostwriter à la demande du porteur : bouton de mode privé dans la barre du haut (⇧⌘P) et barre latérale des notes précédentes (⌥⌘S). Sous 480 px de large, la barre latérale recouvre le texte.
+- 2027-01-01 : repris de Ghostwriter à la demande du porteur : barre du haut identique (pastilles, icône de barre latérale, titre centré, nouvelle note, interrupteur « Mode privé », ⇧⌘P) et barre latérale des notes précédentes (⌥⌘S). Sous 480 px de large, la barre latérale recouvre le texte.
 - 2027-01-01 : la fenêtre doit pouvoir être très petite (plancher 200 x 120). Vérifier toute nouvelle interface à cette taille.
+- 2027-01-01 : `autoClose` (fermer en changeant de fenêtre) remplace l'ancien mode « toujours visible » et l'épingle. Désactivé par défaut à la demande du porteur : l'éditeur reste ouvert quand on change de fenêtre. `mode` dit seulement ce qui reste à l'écran une fois l'éditeur fermé.
+- 2027-01-01 : huit thèmes dans `styles/themes.css`, contrastes AA vérifiés par `themes.test.ts`. L'opacité ne touche que le fond, jamais le texte.
 - 2027-01-01 : discrétion en partage d'écran désactivée par défaut, macOS ne la garantit pas pour toutes les apps.
 
 ### Ouvertes

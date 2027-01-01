@@ -1,41 +1,26 @@
-import { Slider } from "@base-ui/react/slider";
+import { AppModal } from "@/components/shared/app-modal";
+import { Range } from "@/components/shared/range";
+import { api, type Boot, type Shortcuts, type VisibilityMode } from "@/lib/api";
+import { cn } from "@/lib/cn";
+import { AppearanceControls } from "@/modules/appearance/AppearanceControls";
 import { Switch } from "@base-ui/react/switch";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
-import { AppModal } from "@/components/shared/app-modal";
-import {
-  api,
-  type Boot,
-  type Shortcuts,
-  type Theme,
-  type VisibilityMode,
-} from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { formatShortcut, shortcutFromEvent } from "./lib/shortcut";
 import { usePrefs } from "./lib/use-prefs";
 
 const MODES: { value: VisibilityMode; title: string; text: string }[] = [
   {
     value: "bubble",
-    title: "Bulle flottante",
-    text: "L'éditeur se range dans la bulle quand vous changez d'app.",
-  },
-  {
-    value: "always",
-    title: "Toujours visible",
-    text: "L'éditeur reste ouvert pendant que vous travaillez ailleurs.",
+    title: "Garder la bulle",
+    text: "La bulle reste à l'écran pour rouvrir l'éditeur.",
   },
   {
     value: "autoHide",
-    title: "Masquage automatique",
-    text: "Tout disparaît quand vous changez d'app. Le raccourci le ramène.",
+    title: "Tout masquer",
+    text: "Rien ne reste à l'écran. Le raccourci global ramène l'éditeur.",
   },
-];
-const THEMES: { value: Theme; label: string }[] = [
-  { value: "system", label: "Système" },
-  { value: "light", label: "Clair" },
-  { value: "dark", label: "Sombre" },
 ];
 const KEYS: { name: keyof Shortcuts; label: string }[] = [
   { name: "toggle", label: "Afficher ou ranger" },
@@ -77,38 +62,6 @@ function Toggle(props: {
         <Switch.Thumb className="gn-switch-thumb" />
       </Switch.Root>
     </label>
-  );
-}
-
-function Range(props: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  format: (n: number) => string;
-  onChange: (n: number) => void;
-}) {
-  return (
-    <Slider.Root
-      className="grid grid-cols-[1fr_9rem_3.5rem] max-[420px]:grid-cols-[1fr_auto] items-center gap-3 py-1.5"
-      value={props.value}
-      min={props.min}
-      max={props.max}
-      step={props.step}
-      onValueChange={(v) => props.onChange(Array.isArray(v) ? v[0] : v)}
-    >
-      <Slider.Label>{props.label}</Slider.Label>
-      <Slider.Control className="max-[420px]:order-last max-[420px]:col-span-2 flex h-5 items-center">
-        <Slider.Track className="h-1 w-full rounded-full bg-line">
-          <Slider.Indicator className="rounded-full bg-accent" />
-          <Slider.Thumb className="gn-thumb" />
-        </Slider.Track>
-      </Slider.Control>
-      <span className="text-right text-soft tabular-nums">
-        {props.format(props.value)}
-      </span>
-    </Slider.Root>
   );
 }
 
@@ -191,9 +144,18 @@ export function SettingsModal(props: {
       title="Réglages"
     >
       <Section title="Présence à l'écran">
+        <Toggle
+          label="Fermer quand je change de fenêtre"
+          hint="Désactivé, l'éditeur reste ouvert pendant que vous travaillez ailleurs."
+          checked={prefs.autoClose}
+          onChange={(autoClose) => update({ autoClose })}
+        />
+        <p id="close-mode" className="pt-1.5">
+          Une fois l'éditeur fermé
+        </p>
         <div
           role="radiogroup"
-          aria-label="Présence à l'écran"
+          aria-labelledby="close-mode"
           className="mb-2 grid gap-1"
         >
           {MODES.map((mode) => (
@@ -237,41 +199,7 @@ export function SettingsModal(props: {
       </Section>
 
       <Section title="Apparence">
-        <div className="flex items-center justify-between py-1.5">
-          <span>Thème</span>
-          <div role="radiogroup" aria-label="Thème" className="gn-segment">
-            {THEMES.map((theme) => (
-              // biome-ignore lint/a11y/useSemanticElements: segmented control
-              <button
-                key={theme.value}
-                type="button"
-                role="radio"
-                aria-checked={prefs.theme === theme.value}
-                onClick={() => update({ theme: theme.value })}
-              >
-                {theme.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <Range
-          label="Opacité du fond"
-          value={prefs.opacity}
-          min={0.3}
-          max={1}
-          step={0.05}
-          format={(n) => `${Math.round(n * 100)} %`}
-          onChange={(opacity) => update({ opacity })}
-        />
-        <Range
-          label="Taille du texte"
-          value={prefs.fontSize}
-          min={12}
-          max={24}
-          step={1}
-          format={(n) => `${n} pt`}
-          onChange={(fontSize) => update({ fontSize })}
-        />
+        <AppearanceControls prefs={prefs} update={update} />
         <Range
           label="Largeur minimale"
           value={prefs.minWidth}

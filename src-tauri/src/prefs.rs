@@ -4,6 +4,7 @@ use std::{collections::HashMap, fs, io, io::Write, path::Path};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum VisibilityMode {
+    /// Former mode, read as `auto_close: false`.
     Always,
     Bubble,
     AutoHide,
@@ -30,6 +31,7 @@ impl Default for Shortcuts {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Prefs {
+    pub auto_close: bool,
     pub mode: VisibilityMode,
     pub always_on_top: bool,
     pub privacy: bool,
@@ -52,6 +54,7 @@ impl Default for Prefs {
             .to_string_lossy()
             .into_owned();
         Self {
+            auto_close: false,
             mode: VisibilityMode::Bubble,
             always_on_top: true,
             privacy: false,
@@ -71,7 +74,11 @@ impl Default for Prefs {
 impl Prefs {
     pub fn sanitized(mut self) -> Self {
         let bound = |v: f64, lo: f64, hi: f64| if v.is_finite() { v.clamp(lo, hi) } else { lo };
-        self.opacity = bound(self.opacity, 0.3, 1.0);
+        if self.mode == VisibilityMode::Always {
+            self.mode = VisibilityMode::Bubble;
+            self.auto_close = false;
+        }
+        self.opacity = bound(self.opacity, 0.2, 1.0);
         self.min_width = bound(self.min_width, 200.0, 900.0);
         self.min_height = bound(self.min_height, 120.0, 900.0);
         self.font_size = bound(self.font_size, 12.0, 24.0);
@@ -137,4 +144,21 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     tmp.as_file().set_permissions(perms)?;
     tmp.persist(path).map_err(|e| e.error)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn always_visible_becomes_no_auto_close() {
+        let old: Prefs = serde_json::from_str(r#"{"mode":"always"}"#).unwrap();
+        let prefs = old.sanitized();
+        assert_eq!(
+            (prefs.mode, prefs.auto_close),
+            (VisibilityMode::Bubble, false)
+        );
+        let fresh: Prefs = serde_json::from_str("{}").unwrap();
+        assert!(!fresh.sanitized().auto_close);
+    }
 }

@@ -42,11 +42,13 @@ pub fn boot(app: AppHandle, st: State<'_, AppState>) -> Boot {
     let first = st.shell.lock().unwrap().view.is_none();
     if first {
         let fresh = st.session.lock().unwrap().last_doc.is_none();
-        let mode = st.prefs.lock().unwrap().mode;
+        let (mode, auto_close) = {
+            let prefs = st.prefs.lock().unwrap();
+            (prefs.mode, prefs.auto_close)
+        };
         let view = match mode {
-            _ if fresh => View::Editor,
-            VisibilityMode::Always => View::Editor,
-            VisibilityMode::Bubble => View::Bubble,
+            _ if fresh || !auto_close => View::Editor,
+            VisibilityMode::Always | VisibilityMode::Bubble => View::Bubble,
             VisibilityMode::AutoHide => View::Hidden,
         };
         shell::go(&app, view);
@@ -300,6 +302,16 @@ pub fn shell_collapse(app: AppHandle) {
 }
 
 #[tauri::command]
+pub fn shell_hide(app: AppHandle) {
+    shell::go(&app, View::Hidden);
+}
+
+#[tauri::command]
+pub fn shell_zoom(app: AppHandle) {
+    shell::zoom(&app);
+}
+
+#[tauri::command]
 pub fn finish_hide(app: AppHandle) {
     shell::finish_hide(&app);
 }
@@ -308,12 +320,6 @@ pub fn finish_hide(app: AppHandle) {
 #[tauri::command]
 pub fn editor_settled(app: AppHandle) {
     shell::refresh_shadow(&app);
-}
-
-#[tauri::command]
-pub fn set_pinned(app: AppHandle, st: State<'_, AppState>, on: bool) {
-    st.shell.lock().unwrap().pinned = on;
-    shell::broadcast(&app);
 }
 
 #[tauri::command]
