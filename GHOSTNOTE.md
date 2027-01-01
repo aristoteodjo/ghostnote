@@ -23,6 +23,7 @@ Mémoire des agents et document d'architecture vivant. Le lire avant toute modif
 - Écriture atomique uniquement (`write_atomic`). Une version écrite par une autre app va dans l'historique avant d'être remplacée.
 - Les opérations disque du contrôleur passent par sa file : jamais de sauvegarde vers un ancien nom.
 - Ne jamais tenir un verrou `Mutex` pendant un appel de fenêtre : ils sont synchrones avec le thread principal.
+- Aucune ressource distante ne se charge sans clic : images via `ImageWidget`, cellules de tableau via la liste blanche de `inlineToHtml`.
 - Un identifiant de note est son chemin relatif au dossier, validé par `store::resolve`.
 - Géométrie en points logiques. La bulle est ramenée sur un écran visible à chaque changement d'écran.
 - Positions de recherche en UTF-16, CRLF comptant pour un caractère.
