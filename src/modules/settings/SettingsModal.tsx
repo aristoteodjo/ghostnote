@@ -3,6 +3,7 @@ import { Range } from "@/components/shared/range";
 import { api, type Boot, type Shortcuts, type VisibilityMode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { AppearanceControls } from "@/modules/appearance/AppearanceControls";
+import { BubbleIconPicker } from "@/modules/bubble/BubbleIconPicker";
 import { Switch } from "@base-ui/react/switch";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
@@ -199,6 +200,7 @@ export function SettingsModal(props: {
       </Section>
 
       <Section title="Apparence">
+        <BubbleIconPicker prefs={prefs} update={update} />
         <AppearanceControls prefs={prefs} update={update} />
         <Range
           label="Largeur minimale"

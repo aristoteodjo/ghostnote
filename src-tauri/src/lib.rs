@@ -30,6 +30,7 @@ pub struct AppState {
     pub prefs_path: PathBuf,
     pub session_path: PathBuf,
     pub history_dir: PathBuf,
+    pub bubble_dir: PathBuf,
 }
 
 pub fn allow_images(app: &AppHandle, notes_dir: &str) {
@@ -132,6 +133,9 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     session.clean_exit = false;
     prefs::save(&session_path, &session)?;
     allow_images(app, &prefs.notes_dir);
+    let bubble_dir = data.join("bubble");
+    app.asset_protocol_scope()
+        .allow_directory(&bubble_dir, false)?;
     let keys = prefs.shortcuts.clone();
     app.manage(AppState {
         prefs: Mutex::new(prefs),
@@ -145,6 +149,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         prefs_path,
         session_path,
         history_dir: data.join("history"),
+        bubble_dir,
     });
     app.set_menu(app_menu(app)?)?;
     tray(app)?;
@@ -186,6 +191,7 @@ pub fn run() {
             commands::set_prefs,
             commands::set_launch_at_login,
             commands::pick_notes_dir,
+            commands::pick_bubble_image,
             commands::list_docs,
             commands::search_docs,
             commands::open_doc,

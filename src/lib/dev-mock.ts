@@ -29,6 +29,8 @@ export function installMock() {
     fontSize: 15,
     editorMode: "hybrid",
     theme: "system",
+    bubbleIcon: "ghost",
+    bubbleImage: "",
     notesDir: "/mock",
     shortcuts: {
       toggle: "Alt+Super+KeyG",
@@ -94,6 +96,7 @@ export function installMock() {
     },
     set_launch_at_login: ({ on }) => on,
     pick_notes_dir: () => null,
+    pick_bubble_image: () => null,
     list_docs: () =>
       [...docs.values()]
         .sort((a, b) => b.modified - a.modified)

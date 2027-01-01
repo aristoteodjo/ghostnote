@@ -1,4 +1,3 @@
-import { Ghost } from "@/components/shared/ghost";
 import { api, type ShellState } from "@/lib/api";
 import { useTauriEvent } from "@/lib/use-tauri-event";
 import { useTheme } from "@/modules/appearance/lib/use-theme";
@@ -6,6 +5,7 @@ import { usePrefs } from "@/modules/settings/lib/use-prefs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useRef } from "react";
+import { BubbleFace } from "./BubbleFace";
 
 const DRAG_THRESHOLD = 4;
 
@@ -57,7 +57,13 @@ export function Bubble() {
           void api.bubbleMenu();
         }}
       >
-        <Ghost awake={open} className="size-7" />
+        {prefs && (
+          <BubbleFace
+            icon={prefs.bubbleIcon}
+            image={prefs.bubbleImage}
+            awake={open}
+          />
+        )}
       </button>
     </main>
   );

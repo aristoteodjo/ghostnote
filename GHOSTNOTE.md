@@ -38,7 +38,7 @@ Mémoire des agents et document d'architecture vivant. Le lire avant toute modif
 ## Données
 
 - Notes : `~/Ghostnote/*.md` (réglable), images collées dans `assets/`.
-- `~/Library/Application Support/app.ghostnote.desktop/` : `settings.json`, `session.json`, `history/`.
+- `~/Library/Application Support/app.ghostnote.desktop/` : `settings.json`, `session.json`, `history/`, `bubble/` (copie de l'image choisie pour la bulle).
 
 ## Commandes
 
@@ -61,6 +61,7 @@ Mémoire des agents et document d'architecture vivant. Le lire avant toute modif
 - 2027-01-01 : `autoClose` (fermer en changeant de fenêtre) remplace l'ancien mode « toujours visible » et l'épingle. Désactivé par défaut à la demande du porteur : l'éditeur reste ouvert quand on change de fenêtre. `mode` dit seulement ce qui reste à l'écran une fois l'éditeur fermé.
 - 2027-01-01 : huit thèmes dans `styles/themes.css`, contrastes AA vérifiés par `themes.test.ts`. L'opacité ne touche que le fond, jamais le texte.
 - 2027-01-01 : discrétion en partage d'écran désactivée par défaut, macOS ne la garantit pas pour toutes les apps.
+- 2027-01-01 : icône de la bulle au choix (`bubbleIcon` : `ghost` par défaut, `classic`, `custom`). L'image choisie est copiée dans `bubble/`, seul dossier ajouté à la portée `asset:`.
 
 ### Ouvertes
 

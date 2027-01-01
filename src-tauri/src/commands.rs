@@ -7,9 +7,9 @@ use crate::{
     AppState,
 };
 use serde::Serialize;
-use tauri::{ipc, AppHandle, Manager, State, WebviewWindow};
+use tauri::{ipc, AppHandle, Manager, State, WebviewWindow, Wry};
 use tauri_plugin_autostart::ManagerExt as _;
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, FileDialogBuilder, FilePath};
 use tauri_plugin_opener::OpenerExt;
 
 type Res<T> = Result<T, String>;
@@ -98,21 +98,51 @@ pub fn set_launch_at_login(app: AppHandle, on: bool) -> Res<bool> {
     auto.is_enabled().map_err(text)
 }
 
-#[tauri::command]
-pub async fn pick_notes_dir(app: AppHandle) -> Option<String> {
+/// Runs a native dialog without the editor closing behind it.
+async fn pick(
+    app: &AppHandle,
+    open: impl FnOnce(FileDialogBuilder<Wry>, Box<dyn FnOnce(Option<FilePath>) + Send>),
+) -> Option<FilePath> {
     let set = |open| app.state::<AppState>().shell.lock().unwrap().dialog_open = open;
     set(true);
     let (tx, rx) = std::sync::mpsc::channel();
-    app.dialog()
-        .file()
-        .set_title("Dossier des notes")
-        .pick_folder(move |p| {
+    open(
+        app.dialog().file(),
+        Box::new(move |p| {
             let _ = tx.send(p);
-        });
+        }),
+    );
     let picked = tauri::async_runtime::spawn_blocking(move || rx.recv().ok().flatten()).await;
     set(false);
-    shell::go(&app, View::Editor);
-    picked.ok().flatten().map(|p| p.to_string())
+    shell::go(app, View::Editor);
+    picked.ok().flatten()
+}
+
+#[tauri::command]
+pub async fn pick_notes_dir(app: AppHandle) -> Option<String> {
+    pick(&app, |dialog, done| {
+        dialog.set_title("Dossier des notes").pick_folder(done);
+    })
+    .await
+    .map(|p| p.to_string())
+}
+
+#[tauri::command]
+pub async fn pick_bubble_image(app: AppHandle) -> Res<Option<String>> {
+    let picked = pick(&app, |dialog, done| {
+        dialog
+            .set_title("Icône de la bulle")
+            .add_filter("Images", &prefs::IMAGE_EXTENSIONS)
+            .pick_file(done);
+    })
+    .await;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let source = picked.into_path().map_err(text)?;
+    let dir = app.state::<AppState>().bubble_dir.clone();
+    let image = prefs::import_bubble_image(&source, &dir, now_ms()).map_err(text)?;
+    Ok(Some(image.to_string_lossy().into_owned()))
 }
 
 #[tauri::command(async)]

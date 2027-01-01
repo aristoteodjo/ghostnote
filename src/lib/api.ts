@@ -2,6 +2,7 @@ import type { EditorMode } from "@/modules/editor/lib/mode";
 import { invoke } from "@tauri-apps/api/core";
 
 export type VisibilityMode = "bubble" | "autoHide";
+export type BubbleIcon = "ghost" | "classic" | "custom";
 export type Theme =
   | "system"
   | "light"
@@ -31,6 +32,9 @@ export type Prefs = {
   fontSize: number;
   editorMode: EditorMode;
   theme: Theme;
+  bubbleIcon: BubbleIcon;
+  /** Absolute path of the imported image, empty when there is none. */
+  bubbleImage: string;
   notesDir: string;
   shortcuts: Shortcuts;
 };
@@ -75,6 +79,7 @@ export const api = {
   setLaunchAtLogin: (on: boolean) =>
     invoke<boolean>("set_launch_at_login", { on }),
   pickNotesDir: () => invoke<string | null>("pick_notes_dir"),
+  pickBubbleImage: () => invoke<string | null>("pick_bubble_image"),
 
   listDocs: () => invoke<DocMeta[]>("list_docs"),
   searchDocs: (query: string) => invoke<Hit[]>("search_docs", { query }),
